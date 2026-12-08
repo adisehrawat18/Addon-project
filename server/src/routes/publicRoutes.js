@@ -6,7 +6,7 @@ import { Registration } from '../models/Registration.js';
 import { EmailLog } from '../models/EmailLog.js';
 import { optionalOrg } from '../middleware/auth.js';
 import { publicRegisterLimiter } from '../middleware/rateLimit.js';
-import { uploadParticipantFiles } from '../middleware/upload.js';
+import { persistUploadedFile, uploadParticipantFiles } from '../middleware/upload.js';
 import { generateTicketQrDataUrl } from '../services/qrService.js';
 import { sendRegistrationConfirmationEmail } from '../services/emailService.js';
 import { validateDynamicSubmission } from '../utils/validateDynamicForm.js';
@@ -198,6 +198,7 @@ router.post(
 
       const filesByFieldId = new Map();
       for (const file of req.files || []) {
+        await persistUploadedFile(file, 'participants');
         const cleanField = file.fieldname.replace(/^file_/, '');
         filesByFieldId.set(cleanField, file);
       }

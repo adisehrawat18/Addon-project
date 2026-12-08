@@ -4,37 +4,53 @@ import { env } from './env.js';
 let memoryServer = null;
 
 /**
- * Connects Mongoose to MONGODB_URI if configured, or spins up an in-memory MongoDB
- * server in development/test when MONGODB_URI is blank or USE_MEMORY_DB=true.
+ * Connects Mongoose to MONGODB_URI if configured, caching the connection promise
+ * across serverless invocations, or boots an in-memory MongoDB in local dev/test.
  */
 export async function connectDatabase() {
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
 
-  let uri = env.mongodbUri;
-
-  if (!uri || env.useMemoryDb) {
-    if (env.isProd && !env.useMemoryDb) {
-      throw new Error('MONGODB_URI is required in production mode.');
-    }
-    const { MongoMemoryServer } = await import('mongodb-memory-server');
-    memoryServer = await MongoMemoryServer.create({
-      instance: { dbName: 'stagepress', launchTimeout: 60000 },
-    });
-    uri = memoryServer.getUri();
-    console.log('[DB] Booted local mongodb-memory-server for zero-config runtime.');
+  if (globalThis.__stagepressDbPromise) {
+    return globalThis.__stagepressDbPromise;
   }
 
-  await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 8000,
+  globalThis.__stagepressDbPromise = (async () => {
+    let uri = env.mongodbUri;
+
+    if (!uri || env.useMemoryDb) {
+      if (env.isProd || process.env.VERCEL) {
+        throw new Error(
+          'MONGODB_URI is required in production/Vercel deployments. Please configure a MongoDB Atlas connection string.'
+        );
+      }
+      // Variable specifier prevents serverless bundlers (nft) from tracing dev-only memory server
+      const memoryPkg = 'mongodb-memory-server';
+      const { MongoMemoryServer } = await import(memoryPkg);
+      memoryServer = await MongoMemoryServer.create({
+        instance: { dbName: 'stagepress', launchTimeout: 60000 },
+      });
+      uri = memoryServer.getUri();
+      console.log('[DB] Booted local mongodb-memory-server for zero-config runtime.');
+    }
+
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 8000,
+    });
+
+    console.log(`[DB] Connected to MongoDB (${mongoose.connection.name})`);
+    return mongoose.connection;
+  })().catch((err) => {
+    globalThis.__stagepressDbPromise = null;
+    throw err;
   });
 
-  console.log(`[DB] Connected to MongoDB (${mongoose.connection.name})`);
-  return mongoose.connection;
+  return globalThis.__stagepressDbPromise;
 }
 
 export async function disconnectDatabase() {
+  globalThis.__stagepressDbPromise = null;
   await mongoose.disconnect();
   if (memoryServer) {
     await memoryServer.stop();

@@ -25,11 +25,13 @@ export function signToken(payload) {
 }
 
 export function setAuthCookie(res, cookieName, token) {
+  const isVercel = Boolean(process.env.VERCEL);
+  const isSecure = env.isProd || isVercel;
   const isCrossSiteProd =
-    env.isProd && env.clientUrl && !env.clientUrl.includes('localhost');
+    !isVercel && env.isProd && env.clientUrl && !env.clientUrl.includes('localhost');
   res.cookie(cookieName, token, {
     httpOnly: true,
-    secure: env.isProd,
+    secure: isSecure,
     sameSite: isCrossSiteProd ? 'none' : 'lax',
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -37,11 +39,13 @@ export function setAuthCookie(res, cookieName, token) {
 }
 
 export function clearAuthCookie(res, cookieName) {
+  const isVercel = Boolean(process.env.VERCEL);
+  const isSecure = env.isProd || isVercel;
   const isCrossSiteProd =
-    env.isProd && env.clientUrl && !env.clientUrl.includes('localhost');
+    !isVercel && env.isProd && env.clientUrl && !env.clientUrl.includes('localhost');
   res.clearCookie(cookieName, {
     httpOnly: true,
-    secure: env.isProd,
+    secure: isSecure,
     sameSite: isCrossSiteProd ? 'none' : 'lax',
     path: '/',
   });

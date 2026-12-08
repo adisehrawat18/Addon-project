@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 
 import { env } from './config/env.js';
+import { FileAsset } from './models/FileAsset.js';
 import { UPLOADS_DIR } from './middleware/upload.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
@@ -38,18 +39,26 @@ export function createApp() {
       `http://127.0.0.1:${env.port}`,
       'http://localhost:5173',
       'http://127.0.0.1:5173',
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : '',
     ].filter(Boolean)
   );
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.has(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error('Not allowed by CORS policy'));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      const host = req.header('Host');
+      const isSameOrigin =
+        origin &&
+        host &&
+        (origin === `https://${host}` || origin === `http://${host}`);
+
+      if (!origin || isSameOrigin || allowedOrigins.has(origin)) {
+        return callback(null, { origin: true, credentials: true });
+      }
+      return callback(new Error('Not allowed by CORS policy'));
     })
   );
 
@@ -57,7 +66,31 @@ export function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(cookieParser());
 
-  // Harden participant uploads with sandbox CSP + nosniff so user files cannot script-execute
+  // Serve MongoDB-persisted uploads on serverless (Vercel) with local disk fallback
+  app.get('/uploads/:subdir/:filename', async (req, res, next) => {
+    try {
+      const { subdir, filename } = req.params;
+      if (!['images', 'participants'].includes(subdir)) {
+        return next();
+      }
+      if (subdir === 'participants') {
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+
+      const asset = await FileAsset.findOne({ subdir, filename });
+      if (asset) {
+        res.setHeader('Content-Type', asset.mimeType);
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        return res.send(asset.data);
+      }
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // Harden local disk participant uploads with sandbox CSP + nosniff
   app.use(
     '/uploads/participants',
     (_req, res, next) => {
@@ -81,16 +114,18 @@ export function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/uploads', uploadRoutes);
 
-  // Serve built React client as a single unified website
-  const clientDistDir = path.resolve(__dirname, '../../client/dist');
-  if (fs.existsSync(clientDistDir)) {
-    app.use(express.static(clientDistDir));
-    app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
-        return next();
-      }
-      res.sendFile(path.join(clientDistDir, 'index.html'));
-    });
+  // Serve built React client as a single unified website (local unified mode)
+  if (!process.env.VERCEL) {
+    const clientDistDir = path.resolve(__dirname, '../../client/dist');
+    if (fs.existsSync(clientDistDir)) {
+      app.use(express.static(clientDistDir));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+          return next();
+        }
+        res.sendFile(path.join(clientDistDir, 'index.html'));
+      });
+    }
   }
 
   app.use(notFoundHandler);
