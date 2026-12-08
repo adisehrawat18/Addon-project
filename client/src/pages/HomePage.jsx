@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Calendar, Layers, MapPin, QrCode, Sparkles, Users } from 'lucide-react';
 import { apiRequest, formatEventDate } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function HomePage() {
   const { organization } = useAuth();
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [lookupCode, setLookupCode] = useState('');
 
   useEffect(() => {
     document.title = 'StagePress — Editorial Event Architecture & Registration Studio';
@@ -337,10 +339,37 @@ export function HomePage() {
                 </div>
               </div>
             </div>
-            <Link to="/event/craftconf-2027" className="btn btn-lime btn-sm">
-              Try Live Demo Event
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = lookupCode.trim().toUpperCase();
+                if (clean) navigate(`/pass/${encodeURIComponent(clean)}`);
+              }}
+              style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <label htmlFor="home-pass-lookup" className="visually-hidden">
+                Registration ID
+              </label>
+              <input
+                id="home-pass-lookup"
+                type="text"
+                className="sp-input font-mono"
+                style={{
+                  inlineSize: '210px',
+                  minBlockSize: '38px',
+                  background: '#1E2027',
+                  color: '#F4F1EA',
+                  borderColor: '#4A4E5A',
+                }}
+                placeholder="STG-2026-DEMO01"
+                value={lookupCode}
+                onChange={(e) => setLookupCode(e.target.value)}
+              />
+              <button type="submit" className="btn btn-lime btn-sm">
+                Open QR Pass
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </button>
+            </form>
           </div>
         </div>
       </section>

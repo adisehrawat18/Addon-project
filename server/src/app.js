@@ -32,7 +32,13 @@ export function createApp() {
   );
 
   const allowedOrigins = new Set(
-    [env.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'].filter(Boolean)
+    [
+      env.clientUrl,
+      `http://localhost:${env.port}`,
+      `http://127.0.0.1:${env.port}`,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ].filter(Boolean)
   );
 
   app.use(
@@ -75,8 +81,8 @@ export function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/uploads', uploadRoutes);
 
-  // Serve built React client in unified production deployments
-  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  // Serve built React client as a single unified website
+  const clientDistDir = path.resolve(__dirname, '../../../client/dist');
   if (fs.existsSync(clientDistDir)) {
     app.use(express.static(clientDistDir));
     app.get('*', (req, res, next) => {

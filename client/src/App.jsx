@@ -32,6 +32,7 @@ export default function App() {
               path="/event/:slug/confirmation/:registrationId"
               element={<RegistrationSuccessPage />}
             />
+            <Route path="/pass/:registrationId" element={<RegistrationSuccessPage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<AdminDashboardPage />} />
           </Routes>

@@ -122,12 +122,13 @@ To prevent race-condition overselling when two visitors submit simultaneously fo
    ```
    Edit `.env` to add your `MONGODB_URI`, `JWT_SECRET`, and optional `SMTP_*` credentials (leave `SMTP_*` empty to use the built-in Sandbox Email Outbox).
 
-3. **Run development servers** (Express API on `:5000`, Vite React UI on `:5173`):
+3. **Run the unified single website** (Express serves both the React SPA and API on `:5000`, with Vite watch rebuilds):
    ```bash
    npm run dev
    ```
-   - Frontend: `http://localhost:5173`
-   - Backend Health Check: `http://localhost:5000/api/health`
+   - **Unified Website**: `http://localhost:5000`
+   - **Health Check**: `http://localhost:5000/api/health`
+   - *(Optional Vite HMR split-server mode: `npm run dev:split` runs API on `:5000` + HMR client on `:5173`)*
 
 4. *(Optional)* **Seed sample data manually** (when using an external MongoDB / Atlas database):
    ```bash

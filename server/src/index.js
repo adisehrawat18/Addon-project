@@ -12,7 +12,7 @@ async function bootstrap() {
 
   const app = createApp();
   app.listen(env.port, () => {
-    console.log(`[API] StagePress server running at http://localhost:${env.port}`);
+    console.log(`[WEB] StagePress unified website running at http://localhost:${env.port}`);
   });
 }
 

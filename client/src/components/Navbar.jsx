@@ -5,15 +5,25 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 
 export function Navbar() {
-  const { organization, logoutOrg } = useAuth();
+  const { organization, admin, logoutOrg, logoutAdmin } = useAuth();
   const { notify } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
+  const handleLogoutOrg = async () => {
     try {
       await logoutOrg();
       notify('Signed out cleanly.', 'success');
+      navigate('/');
+    } catch (err) {
+      notify(err.message, 'error');
+    }
+  };
+
+  const handleLogoutAdmin = async () => {
+    try {
+      await logoutAdmin();
+      notify('Admin session closed.', 'success');
       navigate('/');
     } catch (err) {
       notify(err.message, 'error');
@@ -48,7 +58,7 @@ export function Navbar() {
             Explore Events
           </Link>
 
-          {organization ? (
+          {organization && (
             <>
               <Link
                 to="/dashboard"
@@ -61,23 +71,33 @@ export function Navbar() {
                 <Plus size={15} aria-hidden="true" />
                 New Event
               </Link>
-              <button type="button" className="btn btn-sm" onClick={handleLogout}>
-                <LogOut size={15} aria-hidden="true" />
-                Sign Out
-              </button>
             </>
+          )}
+
+          {admin && (
+            <Link
+              to="/admin"
+              className={`btn btn-sm ${location.pathname === '/admin' ? 'btn-lime' : 'btn-ink'}`}
+            >
+              <ShieldCheck size={15} aria-hidden="true" />
+              Admin Console
+            </Link>
+          )}
+
+          {organization ? (
+            <button type="button" className="btn btn-sm" onClick={handleLogoutOrg}>
+              <LogOut size={15} aria-hidden="true" />
+              Sign Out
+            </button>
+          ) : admin ? (
+            <button type="button" className="btn btn-sm" onClick={handleLogoutAdmin}>
+              <LogOut size={15} aria-hidden="true" />
+              Sign Out Admin
+            </button>
           ) : (
             <>
-              <Link
-                to="/admin/login"
-                className="btn btn-sm btn-ghost"
-                title="Platform Owner Admin Console"
-              >
-                <ShieldCheck size={15} aria-hidden="true" />
-                Admin
-              </Link>
-              <Link to="/login" className="btn btn-sm">
-                Org Sign In
+              <Link to="/login" className={`btn btn-sm ${location.pathname === '/login' ? 'btn-ink' : ''}`}>
+                Sign In
               </Link>
               <Link to="/register" className="btn btn-sm btn-primary">
                 Launch Your Org

@@ -93,7 +93,7 @@ export function RegistrationSuccessPage() {
                 Inspect Confirmation Email
               </button>
             )}
-            <Link to={`/event/${slug}`} className="btn btn-sm">
+            <Link to={`/event/${slug || data.event?.slug || ''}`} className="btn btn-sm">
               <ArrowLeft size={14} aria-hidden="true" /> Event Page
             </Link>
           </div>
