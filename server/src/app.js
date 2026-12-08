@@ -82,7 +82,7 @@ export function createApp() {
   app.use('/api/uploads', uploadRoutes);
 
   // Serve built React client as a single unified website
-  const clientDistDir = path.resolve(__dirname, '../../../client/dist');
+  const clientDistDir = path.resolve(__dirname, '../../client/dist');
   if (fs.existsSync(clientDistDir)) {
     app.use(express.static(clientDistDir));
     app.get('*', (req, res, next) => {
