@@ -180,9 +180,13 @@ When `AUTO_SEED=true` (enabled by default on empty DB in development):
 - [x] **Platform Owner Admin Panel** (`/admin/login` & `/admin`): global KPIs, activate/deactivate organizations, take down/restore events.
 - [x] **Automated Backend API & Security Tests** (`node --test` + `supertest`).
 
-### Known Limitations / Skipped Items
-- **Cloud Storage**: Uses local disk upload storage (`server/uploads`) with MIME/size validation and sandboxed static headers rather than external S3/Cloudinary buckets so the project runs completely offline/locally without third-party API keys. (Can be swapped to S3/Cloudinary in `server/src/middleware/upload.js`.)
-- **Live Deployment**: Built ready for unified Node hosting (Express serves `client/dist` if built via `npm run build`), though not deployed to a remote cloud host in this local repository.
+### Live Deployment & Cloud Architecture
+- **Live URL**: [https://stagepress-events.vercel.app](https://stagepress-events.vercel.app)
+- **Vercel Serverless Deployment**: Configured via `vercel.json` and `api/index.mjs`, serving the Vite React bundle from `client/dist` alongside the Express API on a single origin, backed by **MongoDB Atlas**.
+
+### Known Limitations / Notes
+- **File Uploads**: Uses local disk (`server/uploads`) in local dev and persists uploaded images/participant documents in MongoDB (`FileAsset`) on Vercel Serverless so uploads survive stateless invocations without external S3/Blob keys.
+- **Email Delivery**: Uses SMTP when configured in `.env`, and automatically falls back to the built-in Sandbox Email Outbox (`EmailLog`) with live preview in the UI when SMTP credentials are omitted.
 
 ---
 
